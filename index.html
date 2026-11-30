@@ -869,7 +869,7 @@
         }
 
         // =====================================================================
-        // FUNGSI PANGGILAN GEMINI API DENGAN EXPONENTIAL BACKOFF
+        // FUNGSI PANGGILAN GEMINI API DENGAN EXPONENTIAL BACKOFF & FAST CONFIG
         // =====================================================================
         async function callGeminiAPI(promptText, systemInstructionText) {
             const apiKey = ""; // Otomatis diisi oleh environment saat runtime
@@ -881,11 +881,14 @@
                     parts: [{ text: systemInstructionText }]
                 },
                 generationConfig: {
-                    temperature: 0.7
+                    temperature: 0.65,
+                    thinkingConfig: {
+                        thinkingBudget: 0 // Mempercepat respons secara drastis tanpa jeda berpikir panjang
+                    }
                 }
             };
 
-            const delays = [1000, 2000, 4000, 8000, 16000];
+            const delays = [800, 1500, 3000, 6000];
             for (let attempt = 0; attempt <= delays.length; attempt++) {
                 try {
                     const response = await fetch(apiUrl, {
@@ -989,39 +992,21 @@
                 return;
             }
 
-            setLoading(true, 'Menyusun Tujuan & Alur Tujuan Pembelajaran...', 'Menganalisis CP No. 46 Tahun 2025 dengan kerangka Pembelajaran Mendalam & Taksonomi SOLO.');
+            setLoading(true, 'Menyusun Tujuan & Alur Tujuan Pembelajaran...', 'Memproses cepat CP No. 46 Tahun 2025 dengan kerangka Pembelajaran Mendalam & Taksonomi SOLO.');
 
-            const systemPrompt = `Anda adalah pakar kurikulum pendidikan Indonesia yang sangat menguasai Capaian Pembelajaran (CP) Keputusan Terbaru No. 46 Tahun 2025, Pembelajaran Mendalam (Deep Learning), dan Taksonomi SOLO.
-Tugas Anda menghasilkan output HTML murni (tanpa tag <html>, <head>, <body>, tanpa markdown) yang rapi, menggunakan EYD/PUEBI bahasa Indonesia yang baik dan benar, serta berbentuk tabel spreadsheet dengan garis tepi (border="1" style="border-collapse:collapse; width:100%;").
-Jangan menyertakan blok tanda tangan di bagian akhir karena sistem akan menambahkannya otomatis.`;
+            const systemPrompt = `Anda pakar kurikulum Indonesia (CP No. 46 Tahun 2025, Deep Learning, Taksonomi SOLO). Hasilkan HTML murni (tanpa tag html/head/body/markdown, tanpa spasi/baris kosong berlebih) menggunakan EYD baku dan tabel spreadsheet bergaris (border="1" style="border-collapse:collapse; width:100%;"). Tanpa blok tanda tangan.`;
 
-            const userPrompt = `Buatkan dokumen administrasi **TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)** berdasarkan Capaian Pembelajaran No. 46 Tahun 2025 dengan rincian berikut:
-- Satuan Pendidikan: ${sekolah}
-- Jenjang / Kelas: ${jenjang} / ${kelas}
-- Mata Pelajaran: ${mapel}
-- Capaian Pembelajaran (CP): "${cp}"
+            const userPrompt = `Susun **TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)** berdasarkan CP No. 46 Tahun 2025:
+- Satuan Pendidikan: ${sekolah} | Jenjang/Kelas: ${jenjang} / ${kelas} | Mapel: ${mapel}
+- CP: "${cp}"
 
-Struktur Output HTML yang WAJIB dihasilkan:
-1. Judul Utama (h2 rata tengah): TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)
-2. Tabel Identitas (tanpa garis tepi/border:none) berisi Satuan Pendidikan, Mata Pelajaran, Jenjang/Kelas, Tahun Pelajaran 2025/2026, dan teks Capaian Pembelajaran (CP).
+Format HTML padat & lengkap:
+1. Judul (h2 rata tengah): TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)
+2. Tabel Identitas (class="no-border-table"): Satuan Pendidikan, Mapel, Jenjang/Kelas, Tahun Pelajaran 2025/2026, dan CP.
 3. Subjudul (h3): A. RUMUSAN TUJUAN PEMBELAJARAN (TP)
-   Buat tabel spreadsheet lengkap dengan kolom:
-   - No
-   - Elemen / Kompetensi Utama CP
-   - Lingkup Materi
-   - Kode TP
-   - Rumusan Tujuan Pembelajaran (TP) (memuat Kompetensi + Konten + Variasi/Deep Learning)
-   - Level Taksonomi SOLO (Unistructural / Multistructural / Relational / Extended Abstract)
+   Tabel kolom: No | Elemen/Kompetensi CP | Lingkup Materi | Kode TP | Rumusan Tujuan Pembelajaran (Kompetensi + Konten + Variasi Deep Learning) | Level Taksonomi SOLO (Unistructural/Multistructural/Relational/Extended Abstract).
 4. Subjudul (h3): B. ALUR TUJUAN PEMBELAJARAN (ATP)
-   Buat tabel spreadsheet terurut dari konsep dasar ke kompleks dengan kolom:
-   - Alur / Urutan ke-
-   - Kode TP
-   - Alur Tujuan Pembelajaran (ATP)
-   - Alokasi Waktu (JP)
-   - Dimensi Profil Lulusan (8 Dimensi Pembelajaran Mendalam)
-   - Asesmen & Indikator Ketercapaian
-
-Pastikan semua isi tabel mendalam, operasional, kontekstual untuk ${jenjang} ${kelas}, dan rata kanan-kiri (text-align: justify) pada sel teks panjang.`;
+   Tabel kolom: Urutan Alur | Kode TP | Alur Tujuan Pembelajaran (ATP) | Alokasi Waktu (JP) | Dimensi Profil Lulusan | Asesmen & Indikator Ketercapaian.`;
 
             try {
                 const aiHtml = await callGeminiAPI(userPrompt, systemPrompt);
@@ -1069,64 +1054,34 @@ Pastikan semua isi tabel mendalam, operasional, kontekstual untuk ${jenjang} ${k
                 return;
             }
 
-            setLoading(true, 'Menyusun Perencanaan Pembelajaran Mendalam (RPM)...', 'Mengintegrasikan Taksonomi SOLO, Pengalaman Belajar (Memahami, Mengaplikasi, Refleksi), Asesmen & LKPD.');
+            setLoading(true, 'Menyusun RPM Pembelajaran Mendalam...', 'Mode Cepat Aktif: Menyusun Identitas, Desain, Sintaks Pembelajaran SOLO, Asesmen & LKPD.');
 
-            const systemPrompt = `Anda adalah arsitek kurikulum dan pakar Pembelajaran Mendalam (Deep Learning) berbasis Taksonomi SOLO di Indonesia.
-Tugas Anda menyusun Perencanaan Pembelajaran Mendalam (RPM) yang sangat lengkap, sistematis, dalam bentuk TABEL SPREADSHEET HTML murni (border="1" style="border-collapse:collapse; width:100%;") dengan bahasa Indonesia baku (EYD) dan perataan teks rata kanan-kiri (text-align: justify).
-Jangan menyertakan blok tanda tangan guru/kepala sekolah di akhir karena akan ditambahkan otomatis oleh sistem.`;
+            const systemPrompt = `Anda pakar kurikulum Pembelajaran Mendalam (Deep Learning) berbasis Taksonomi SOLO Indonesia. Hasilkan HTML murni ringkas-padat (tanpa tag html/head/body/markdown/spasi berlebih) berupa TABEL SPREADSHEET (border="1" style="border-collapse:collapse; width:100%;") berbahasa Indonesia EYD baku dan rata kanan-kiri (text-align: justify). Tanpa blok tanda tangan.`;
 
-            const userPrompt = `Buatkan dokumen **PERENCANAAN PEMBELAJARAN MENDALAM (RPM)** berbasis Taksonomi SOLO dengan data berikut:
-- Satuan Pendidikan: ${sekolah}
-- Jenjang / Kelas / Semester: ${jenjang} / ${kelas} / ${semester}
-- Mata Pelajaran: ${mapel}
-- Capaian Pembelajaran (CP): ${cp}
-- Tujuan Pembelajaran (TP): ${tp}
-- Materi Pelajaran: ${materi}
-- Jumlah Pertemuan: ${jmlPertemuan} Pertemuan
-- Durasi Setiap Pertemuan: ${durasi}
-- Praktik Pedagogis per Pertemuan: ${pedagogiList.join('; ')}
-- Dimensi Lulusan yang Dipilih: ${dimensiChecked.join(', ')}
+            const userPrompt = `Susun **PERENCANAAN PEMBELAJARAN MENDALAM (RPM)** berbasis Taksonomi SOLO:
+- Sekolah: ${sekolah} | Jenjang/Kelas/Sem: ${jenjang} / ${kelas} / ${semester} | Mapel: ${mapel}
+- CP: ${cp}
+- TP: ${tp}
+- Materi: ${materi} | Pertemuan: ${jmlPertemuan}x (${durasi})
+- Praktik Pedagogis: ${pedagogiList.join('; ')}
+- Dimensi Lulusan: ${dimensiChecked.join(', ')}
 
-Susun output dalam bentuk tabel-tabel terstruktur yang rapi dengan 5 BAGIAN UTAMA berikut:
-
-**JUDUL (h2 rata tengah): PERENCANAAN PEMBELAJARAN MENDALAM (RPM)**
-
-**1. IDENTITAS** (dalam bentuk tabel 2 kolom: Komponen | Keterangan)
-- Nama Satuan Pendidikan: ${sekolah}
-- Mata Pelajaran: ${mapel}
-- Kelas / Fase: ${kelas}
-- Semester: ${semester}
-- Alokasi Waktu / Durasi Pertemuan: ${jmlPertemuan} Pertemuan (${durasi})
-
-**2. IDENTIFIKASI** (dalam bentuk tabel 2 kolom: Aspek Identifikasi | Deskripsi)
-- Kesiapan & Karakteristik Siswa: (generate otomatis analisis kesiapan belajar, minat, dan tingkat awal Taksonomi SOLO siswa ${jenjang} ${kelas})
-- Materi Pelajaran: ${materi}
-- Capaian Dimensi Lulusan: ${dimensiChecked.join(', ')} (jelaskan keterkaitannya dengan materi)
-
-**3. DESAIN PEMBELAJARAN** (dalam bentuk tabel 2 kolom: Komponen Desain | Uraian)
-- Capaian Pembelajaran: ${cp}
-- Lintas Disiplin Ilmu: (generate otomatis keterkaitan dengan mata pelajaran lain secara relevan)
-- Tujuan Pembelajaran: ${tp}
-- Topik Pembelajaran: (rumuskan topik pembelajaran menarik yang diturunkan dari "${materi}")
-- Praktik Pedagogis per Pertemuan: ${pedagogiList.join(' | ')}
-- Kemitraan Pembelajaran: (generate otomatis ide kolaborasi dengan orang tua, pakar, komunitas, atau antar-teman)
-- Lingkungan Pembelajaran: (generate otomatis pengaturan ruang fisik, ruang virtual, dan budaya belajar aman & nyaman)
-- Pemanfaatan Digital: (generate otomatis pemanfaatan teknologi beserta referensi tools online spesifik seperti PhET, Quizizz, Canva, Padlet, GeoGebra, dll yang sesuai mapel)
-
-**4. PENGALAMAN BELAJAR** (Buat tabel lengkap untuk setiap pertemuan dari Pertemuan 1 sampai Pertemuan ${jmlPertemuan}. Setiap pertemuan wajib memuat tahapan dan prinsip pembelajaran mendalam [Berkesadaran, Bermakna, Menggembirakan] serta progres Taksonomi SOLO dari Unistructural -> Multistructural -> Relational -> Extended Abstract):
-Kolom Tabel: Tahap Pembelajaran | Prinsip & Level SOLO | Deskripsi Langkah Kegiatan Guru & Siswa | Estimasi Waktu
-- **Kegiatan Awal — MEMAHAMI** (pilih prinsip yang sesuai: Berkesadaran / Bermakna / Menggembirakan, langkah apersepsi, pertanyaan pemantik, asesmen awal)
-- **Kegiatan Inti — MENGAPLIKASI** (pilih prinsip yang sesuai: Berkesadaran / Bermakna / Menggembirakan, jabarkan langkah demi langkah SINTAKS model praktik pedagogis yang dipilih pada pertemuan tersebut secara rinci dan operasional!)
-- **Kegiatan Penutup — REFLEKSI** (pilih prinsip yang sesuai: Berkesadaran / Bermakna / Menggembirakan, refleksi metakognitif siswa, umpan balik, dan tindak lanjut)
-
+Wajib 5 Bagian Utama + Lampiran dalam tabel rapi:
+**JUDUL (h2): PERENCANAAN PEMBELAJARAN MENDALAM (RPM)**
+**1. IDENTITAS** (Tabel 2 kolom): Nama Satuan Pendidikan, Mata Pelajaran, Kelas/Fase, Semester, Durasi Pertemuan.
+**2. IDENTIFIKASI** (Tabel 2 kolom): Siswa (analisis kesiapan & level awal SOLO), Materi Pelajaran, Capaian Dimensi Lulusan.
+**3. DESAIN PEMBELAJARAN** (Tabel 2 kolom): Capaian Pembelajaran, Lintas Disiplin Ilmu, Tujuan Pembelajaran, Topik Pembelajaran, Praktik Pedagogis per Pertemuan, Kemitraan Pembelajaran, Lingkungan Pembelajaran, Pemanfaatan Digital (sebutkan tools online spesifik).
+**4. PENGALAMAN BELAJAR** (Tabel untuk tiap pertemuan 1 s.d. ${jmlPertemuan}, kolom: Tahap & Prinsip [Berkesadaran/Bermakna/Menggembirakan] & Level SOLO | Langkah Kegiatan Guru & Siswa | Waktu):
+- Awal — MEMAHAMI (apersepsi, pemantik, asesmen awal)
+- Inti — MENGAPLIKASI (jabarkan SINTAKS model praktik pedagogis yang dipilih secara operasional)
+- Penutup — REFLEKSI (refleksi metakognitif, umpan balik, tindak lanjut)
 **5. ASESMEN PEMBELAJARAN**
-- **A. Asesmen Awal (Diagnostik / Apersepsi)**: Uraikan instrumen pertanyaan diagnostik beserta **Tabel Rubrik Penilaian Awal** berbasis Taksonomi SOLO (Prestructural, Unistructural, Multistructural, Relational).
-- **B. Asesmen Proses (Formatif - Observasi & Diskusi)**: Uraikan teknik observasi beserta **Tabel Rubrik Penilaian Proses** (Aspek yang dinilai, Skor 1-4, Kriteria).
-- **C. Asesmen Akhir (Sumatif - Produk/Tugas/Presentasi)**: Lengkapi dengan **Tabel Kisi-Kisi Asesmen**, **Contoh Soal/Tugas Proyek**, dan **Tabel Rubrik Penskoran Akhir**.
-
+- Asesmen Awal + Tabel Rubrik SOLO (Prestructural, Unistructural, Multistructural, Relational)
+- Asesmen Proses + Tabel Rubrik Observasi/Diskusi
+- Asesmen Akhir + Tabel Kisi-Kisi, Soal/Tugas, dan Rubrik Penskoran
 **6. LAMPIRAN**
-- **Lampiran 1: Ringkasan Materi Esensial** (uraian materi padat, jelas, dan informatif sesuai topik "${materi}").
-- **Lampiran 2: Lembar Kerja Murid (LKM / LKPD)** (terstruktur: Judul LKM, Tujuan, Petunjuk Kerja, Masalah/Stimulus Kontekstual, Tabel Pengamatan/Pertanyaan Analisis Tingkat Tinggi, dan Kesimpulan).`;
+- Ringkasan Materi Esensial
+- Lembar Kerja Murid (LKM/LKPD) terstruktur.`;
 
             try {
                 const aiHtml = await callGeminiAPI(userPrompt, systemPrompt);
@@ -1177,58 +1132,52 @@ Kolom Tabel: Tahap Pembelajaran | Prinsip & Level SOLO | Deskripsi Langkah Kegia
                 return;
             }
 
-            setLoading(true, 'Menyusun Paket Ulangan Harian (UH PM)...', 'Membuat kisi-kisi, stimulus soal berbasis konteks, ilustrasi visual, kunci jawaban, dan pedoman skor.');
+            setLoading(true, 'Menyusun Paket Ulangan Harian (UH PM)...', 'Memproses kisi-kisi, naskah soal, ilustrasi visual, dan kunci jawaban secara paralel agar super cepat.');
 
-            const systemPrompt = `Anda adalah pakar evaluasi pendidikan dan penulis soal HOTS / Pembelajaran Mendalam di Indonesia.
-Tugas Anda menghasilkan paket Ulangan Harian lengkap dalam format HTML murni (tanpa markdown) yang siap disalin ke Google Docs atau diunduh ke Microsoft Word.
-Gunakan tabel HTML standar (border="1" style="border-collapse:collapse; width:100%;") untuk kisi-kisi, soal menjodohkan, soal ceklist benar-salah, dan kunci jawaban.
-Jangan menyertakan blok tanda tangan guru/kepala sekolah di akhir karena akan ditambahkan otomatis.`;
+            const systemPrompt = `Anda pakar evaluasi pendidikan & penulis soal HOTS Indonesia. Hasilkan HTML murni padat-rapi (tanpa markdown/spasi berlebih) dengan tabel bergaris (border="1" style="border-collapse:collapse; width:100%;"). Tanpa blok tanda tangan.`;
 
-            const userPrompt = `Buatkan paket **ULANGAN HARIAN PEMBELAJARAN MENDALAM (UH PM)** dengan spesifikasi:
-- Satuan Pendidikan: ${sekolah}
-- Jenjang / Kelas: ${jenjang} / ${kelas}
-- Tahun Pelajaran: ${tahun}
-- Mata Pelajaran: ${mapel}
-- Tujuan Pembelajaran (TP): ${tp}
-- Materi Pelajaran: ${materi}
-- Distribusi Level Kognitif: ${kognitifChecked.join(', ')}
-- Rincian Jumlah & Bentuk Soal (Total ${totalSoal} soal):
-  1. Pilihan Ganda (4 opsi A, B, C, D untuk SD/SMP atau 5 opsi A-E untuk SMA): ${jmlPG} soal
-  2. Pilihan Ganda Kompleks (memilih lebih dari satu jawaban benar dengan kotak ceklis ☐): ${jmlPGK} soal
-  3. Menjodohkan (sajikan dalam tabel 2 kolom: Premis/Pernyataan Kiri dan Pilihan Jawaban Kanan yang diacak): ${jmlJodoh} soal
-  4. Ceklist Benar - Salah (sajikan stimulus lalu tabel pernyataan dengan kolom Ceklist [ ] Benar | [ ] Salah): ${jmlBS} soal
+            const userPrompt = `Susun paket **ULANGAN HARIAN PEMBELAJARAN MENDALAM (UH PM)**:
+- Sekolah: ${sekolah} | Jenjang/Kelas: ${jenjang} / ${kelas} | Tahun: ${tahun} | Mapel: ${mapel}
+- TP: ${tp} | Materi: ${materi}
+- Level Kognitif: ${kognitifChecked.join(', ')}
+- Rincian Soal (Total ${totalSoal}):
+  1. Pilihan Ganda (${jenjang === 'SMA' ? 'A-E' : 'A-D'}): ${jmlPG} soal
+  2. Pilihan Ganda Kompleks (ceklis ☐): ${jmlPGK} soal
+  3. Menjodohkan (tabel 2 kolom acak): ${jmlJodoh} soal
+  4. Ceklist Benar-Salah (tabel pernyataan + kolom [ ] Benar | [ ] Salah): ${jmlBS} soal
   5. Isian Singkat: ${jmlIsian} soal
-  6. Uraian / Esai Analitis: ${jmlUraian} soal
-- Ilustrasi Visual Stimulus: ${useIlustrasi ? 'YA! Sertakan kotak ilustrasi stimulus visual/infografis tabel data/diagram SVG sederhana yang edukatif dan jelas pada beberapa soal agar soal menarik dan tidak monoton!' : 'Sertakan stimulus cerita/kasus nyata yang menarik.'}
+  6. Uraian/Esai: ${jmlUraian} soal
+- Stimulus: ${useIlustrasi ? 'Sertakan tabel data pengamatan/diagram SVG inline sederhana yang jelas & stimulus kontekstual menarik.' : 'Sertakan stimulus kasus nyata menarik.'}
 
-Susun dokumen secara berurutan dengan bagian berikut:
-1. **KOP NASKAH SOAL ULANGAN HARIAN** (dalam tabel rapi berisi Satuan Pendidikan, Mata Pelajaran, Kelas/Semester, Tahun Pelajaran ${tahun}, Materi Pokok, serta kolom identitas Nama Siswa, No. Absen, dan Nilai).
-2. **BAGIAN I: KISI-KISI PENULISAN SOAL** (Tabel spreadsheet lengkap: No | Tujuan Pembelajaran | Materi | Indikator Soal | Level Kognitif / SOLO | Bentuk Soal | Nomor Soal).
-3. **BAGIAN II: NASKAH SOAL ULANGAN HARIAN** (Kelompokkan sesuai bentuk soal yang jumlahnya > 0 dengan petunjuk pengerjaan yang jelas untuk peserta didik. Pastikan soal bervariasi dengan studi kasus, tabel data pengamatan, grafik/diagram ilustrasi, dan pertanyaan penalaran mendalam).
-4. **BAGIAN III: KUNCI JAWABAN & PEDOMAN PENSKORAN** (Tabel lengkap: Nomor Soal | Bentuk Soal | Kunci Jawaban / Kriteria Jawaban | Skor Maksimal, serta rumus perhitungan Nilai Akhir skala 0–100).`;
+Susunan:
+1. **KOP NASKAH SOAL** (Tabel identitas soal + kolom Nama, No. Absen, Nilai).
+2. **BAGIAN I: KISI-KISI SOAL** (Tabel: No | TP | Materi | Indikator Soal | Level Kognitif/SOLO | Bentuk Soal | No. Soal).
+3. **BAGIAN II: NASKAH SOAL ULANGAN HARIAN** (Kelompokkan per bentuk soal yang jumlahnya > 0 beserta petunjuk pengerjaan).
+4. **BAGIAN III: KUNCI JAWABAN & PEDOMAN PENSKORAN** (Tabel: No | Bentuk | Kunci/Kriteria Jawaban | Skor Maksimal, serta rumus Nilai Akhir skala 100).`;
 
             try {
-                let aiHtml = await callGeminiAPI(userPrompt, systemPrompt);
+                // Jalankan pemanggilan teks soal dan pembuatan gambar ilustrasi secara PARALEL (Promise.all) agar menghemat waktu hingga 50%
+                const imgPrompt = `Clean educational textbook diagram or illustration without messy text about: ${materi} for ${jenjang} ${kelas} ${mapel}, flat vector educational style, white background, clear visual details`;
+                
+                const [aiHtmlRaw, imgDataUrl] = await Promise.all([
+                    callGeminiAPI(userPrompt, systemPrompt),
+                    useIlustrasi ? generateStimulusImage(imgPrompt) : Promise.resolve(null)
+                ]);
 
-                // Jika opsi ilustrasi aktif, generate 1 gambar ilustrasi edukatif nyata untuk stimulus soal
-                if (useIlustrasi) {
-                    setLoading(true, 'Membuat Ilustrasi Visual Stimulus Soal...', 'Menghasilkan gambar ilustrasi edukatif untuk memperkaya soal ulangan harian.');
-                    const imgPrompt = `Clean educational textbook diagram or illustration without messy text about: ${materi} for ${jenjang} ${kelas} ${mapel}, flat vector educational style, white background, clear visual details`;
-                    const imgDataUrl = await generateStimulusImage(imgPrompt);
-                    if (imgDataUrl) {
-                        const imgBlock = `
-                            <div style="border: 1px solid #94a3b8; background: #f8fafc; padding: 12px; margin: 14px 0; text-align: center; border-radius: 6px;">
-                                <p style="font-weight: bold; font-size: 10pt; margin-bottom: 8px; text-align: center;">Gambar Stimulus Ilustrasi Materi: ${materi}</p>
-                                <img src="${imgDataUrl}" alt="Ilustrasi Stimulus Soal" style="max-width: 340px; height: auto; margin: 0 auto; display: block; border: 1px solid #cbd5e1;" />
-                                <p style="font-size: 9pt; font-style: italic; color: #475569; margin-top: 6px; text-align: center;">Perhatikan ilustrasi visual di atas untuk membantu menjawab soal-soal analisis pada paket ulangan ini.</p>
-                            </div>
-                        `;
-                        // Sisipkan sebelum Bagian II atau setelah judul naskah soal
-                        if (aiHtml.includes('BAGIAN II')) {
-                            aiHtml = aiHtml.replace('BAGIAN II', imgBlock + '<h3>BAGIAN II');
-                        } else {
-                            aiHtml = imgBlock + aiHtml;
-                        }
+                let aiHtml = aiHtmlRaw;
+
+                if (imgDataUrl) {
+                    const imgBlock = `
+                        <div style="border: 1px solid #94a3b8; background: #f8fafc; padding: 12px; margin: 14px 0; text-align: center; border-radius: 6px;">
+                            <p style="font-weight: bold; font-size: 10pt; margin-bottom: 8px; text-align: center;">Gambar Stimulus Ilustrasi Materi: ${materi}</p>
+                            <img src="${imgDataUrl}" alt="Ilustrasi Stimulus Soal" style="max-width: 340px; height: auto; margin: 0 auto; display: block; border: 1px solid #cbd5e1;" />
+                            <p style="font-size: 9pt; font-style: italic; color: #475569; margin-top: 6px; text-align: center;">Perhatikan ilustrasi visual di atas untuk membantu menjawab soal-soal analisis pada paket ulangan ini.</p>
+                        </div>
+                    `;
+                    if (aiHtml.includes('BAGIAN II')) {
+                        aiHtml = aiHtml.replace('BAGIAN II', imgBlock + '<h3>BAGIAN II');
+                    } else {
+                        aiHtml = imgBlock + aiHtml;
                     }
                 }
 
