@@ -737,12 +737,12 @@
         });
 
         // Manajemen API Key untuk GitHub Pages / Deployment Eksternal
-        function getSavedApiKey() {
+        function getSavedApiKey(AQ.Ab8RN6LGn99JHYhlm97qirsTnC2vKI2zanUTnYkQBOIlsq9FPw) {
             return (localStorage.getItem('apem_gemini_api_key') || '').trim();
         }
 
         function updateApiKeyStatusBadge() {
-            const key = getSavedApiKey();
+            const key = getSavedApiKey(AQ.Ab8RN6LGn99JHYhlm97qirsTnC2vKI2zanUTnYkQBOIlsq9FPw);
             const btn = document.getElementById('btn-api-status');
             const text = document.getElementById('api-status-text');
             if (!btn || !text) return;
@@ -757,7 +757,7 @@
         }
 
         function openApiKeyModal() {
-            document.getElementById('input-gemini-apikey').value = getSavedApiKey();
+            document.getElementById('input-gemini-apikey').value = getSavedApiKey(AQ.Ab8RN6LGn99JHYhlm97qirsTnC2vKI2zanUTnYkQBOIlsq9FPw);
             document.getElementById('apikey-modal').classList.remove('hidden');
         }
 
@@ -793,7 +793,7 @@
         // FUNGSI PANGGILAN GEMINI API DENGAN EXPONENTIAL BACKOFF & FAST CONFIG
         // =====================================================================
         async function callGeminiAPI(promptText, systemInstructionText) {
-            const apiKey = getSavedApiKey(); // Gunakan API Key tersimpan (jika di GitHub Pages) atau kosong jika di pratinjau bawaan
+            const apiKey = getSavedApiKey(AQ.Ab8RN6LGn99JHYhlm97qirsTnC2vKI2zanUTnYkQBOIlsq9FPw); // Gunakan API Key tersimpan (jika di GitHub Pages) atau kosong jika di pratinjau bawaan
             const models = ['gemini-3-flash-preview', 'gemini-2.5-flash'];
             let lastError = null;
 
@@ -865,7 +865,7 @@
         // FUNGSI GENERATE GAMBAR ILUSTRASI SOAL (GEMINI 3.1 FLASH LITE IMAGE)
         // =====================================================================
         async function generateStimulusImage(promptText) {
-            const apiKey = getSavedApiKey();
+            const apiKey = getSavedApiKey(AQ.Ab8RN6LGn99JHYhlm97qirsTnC2vKI2zanUTnYkQBOIlsq9FPw);
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${apiKey}`;
             const payload = {
                 contents: [{ parts: [{ text: promptText }] }],
