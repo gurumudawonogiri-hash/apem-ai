@@ -114,7 +114,7 @@
                 </div>
 
                 <!-- Navigation Tabs -->
-                <nav class="flex bg-slate-800/70 p-1.5 rounded-xl border border-slate-700/80 overflow-x-auto">
+                <nav class="flex items-center bg-slate-800/70 p-1.5 rounded-xl border border-slate-700/80 overflow-x-auto gap-1">
                     <button onclick="switchTab('tp-atp')" id="tab-btn-tp-atp" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap bg-indigo-600 text-white shadow">
                         <i data-lucide="git-merge" class="w-4 h-4"></i>
                         <span>Generator TP & ATP</span>
@@ -126,6 +126,10 @@
                     <button onclick="switchTab('uh-pm')" id="tab-btn-uh-pm" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/50">
                         <i data-lucide="file-question" class="w-4 h-4"></i>
                         <span>UH PM (Asesmen)</span>
+                    </button>
+                    <button onclick="openApiKeyModal()" id="btn-api-status" title="Pengaturan Gemini API Key untuk GitHub Pages / Hosting Mandiri" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap bg-amber-500/20 text-amber-300 border border-amber-400/40 hover:bg-amber-500/30 ml-1">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                        <span id="api-status-text">Atur API Key</span>
                     </button>
                 </nav>
             </div>
@@ -668,253 +672,192 @@
         </div>
     </div>
 
+    <!-- API Key Settings Modal (Untuk Deploy GitHub Pages / Hosting Publik) -->
+    <div id="apikey-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-amber-100 text-amber-700 rounded-xl">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900">Pengaturan Koneksi Gemini AI</h3>
+                        <p class="text-xs text-slate-500">Wajib diisi saat aplikasi di-hosting di GitHub Pages</p>
+                    </div>
+                </div>
+                <button onclick="closeApiKeyModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-4 text-sm text-slate-600">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-900 leading-relaxed">
+                    <strong>Mengapa ini diperlukan?</strong> Saat dijalankan di GitHub Pages, browser membutuhkan <strong>Google Gemini API Key</strong> pribadi Anda agar dapat berkomunikasi langsung dengan server AI. API Key disimpan secara aman hanya di browser perangkat Anda (<code>localStorage</code>).
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Masukkan Google Gemini API Key</label>
+                    <div class="relative">
+                        <input type="password" id="input-gemini-apikey" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm font-mono">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <p class="font-bold text-slate-700 mb-1">Cara mendapatkan API Key Gratis:</p>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li>Buka <a href="https://aistudio.google.com/apikey" target="_blank" class="text-indigo-600 font-semibold underline">Google AI Studio (aistudio.google.com/apikey)</a></li>
+                        <li>Login dengan akun Google Anda, lalu klik <strong>Create API key</strong>.</li>
+                        <li>Salin kode yang diawali <code>AIzaSy...</code> lalu tempel di kolom di atas.</li>
+                    </ol>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="clearApiKey()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition">
+                        Hapus Key
+                    </button>
+                    <button type="button" onclick="saveApiKey()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow transition flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        Simpan & Aktifkan AI
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
-        // Inisialisasi Ikon Lucide
-        lucide.createIcons();
-
-        // State tab aktif
-        let currentTab = 'tp-atp';
-
-        // Data Kelas berdasarkan Jenjang
-        const kelasMap = {
-            'SD': [
-                'Kelas 1 (Fase A)', 'Kelas 2 (Fase A)',
-                'Kelas 3 (Fase B)', 'Kelas 4 (Fase B)',
-                'Kelas 5 (Fase C)', 'Kelas 6 (Fase C)'
-            ],
-            'SMP': [
-                'Kelas 7 (Fase D)', 'Kelas 8 (Fase D)', 'Kelas 9 (Fase D)'
-            ],
-            'SMA': [
-                'Kelas 10 (Fase E)', 'Kelas 11 (Fase F)', 'Kelas 12 (Fase F)'
-            ]
-        };
-
-        // Opsi Praktik Pedagogis
-        const pedagogiOptions = [
-            'Inkuiri-Discovery Learning',
-            'Project Based Learning (PjBL)',
-            'Problem Based Learning (Problem Solving)',
-            'Game Based Learning',
-            'Station Learning',
-            'Social Emotional Learning (SEL)'
-        ];
-
+// ... existing code ... -->
         // Render awal pilihan pedagogi pertemuan pada RPM
         window.addEventListener('DOMContentLoaded', () => {
             renderPedagogiInputs();
             calculateTotalSoal();
+            updateApiKeyStatusBadge();
         });
 
-        // Fungsi Ganti Tab Modul
-        function switchTab(tabId) {
-            currentTab = tabId;
-            document.querySelectorAll('.module-section').forEach(sec => sec.classList.add('hidden'));
-            document.getElementById(`section-${tabId}`).classList.remove('hidden');
-
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow');
-                btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/50');
-            });
-            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
-            activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/50');
-            activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow');
-
-            const titleEl = document.getElementById('module-title');
-            const descEl = document.getElementById('module-desc');
-
-            if (tabId === 'tp-atp') {
-                titleEl.textContent = 'Generator TP dan ATP (Berdasarkan CP No. 46 Tahun 2025)';
-                descEl.textContent = 'Menyusun Tujuan Pembelajaran (TP) dan Alur Tujuan Pembelajaran (ATP) secara sistematis dalam format tabel spreadsheet siap cetak.';
-            } else if (tabId === 'rpm') {
-                titleEl.textContent = 'Generator RPM (Perencanaan Pembelajaran Mendalam - Taksonomi SOLO)';
-                descEl.textContent = 'Menyusun rencana pembelajaran mendalam terstruktur dalam 5 bagian utama: Identitas, Identifikasi, Desain Pembelajaran, Pengalaman Belajar, dan Asesmen + Lampiran.';
-            } else if (tabId === 'uh-pm') {
-                titleEl.textContent = 'UH PM (Generator Ulangan Harian Pembelajaran Mendalam)';
-                descEl.textContent = 'Membuat paket lengkap soal ulangan harian berbagai bentuk, ilustrasi visual stimulus, kisi-kisi soal, kunci jawaban, dan pedoman penskoran.';
-            }
+        // Manajemen API Key untuk GitHub Pages / Deployment Eksternal
+        function getSavedApiKey() {
+            return (localStorage.getItem('apem_gemini_api_key') || '').trim();
         }
 
-        // Update Dropdown Kelas sesuai Jenjang
-        function updateKelasOptions(jenjangId, kelasId) {
-            const jenjang = document.getElementById(jenjangId).value;
-            const kelasSelect = document.getElementById(kelasId);
-            kelasSelect.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+        function updateApiKeyStatusBadge() {
+            const key = getSavedApiKey();
+            const btn = document.getElementById('btn-api-status');
+            const text = document.getElementById('api-status-text');
+            if (!btn || !text) return;
 
-            if (jenjang && kelasMap[jenjang]) {
-                kelasMap[jenjang].forEach(kls => {
-                    const opt = document.createElement('option');
-                    opt.value = kls;
-                    opt.textContent = kls;
-                    kelasSelect.appendChild(opt);
-                });
-            }
-        }
-
-        // Render Input Praktik Pedagogis per Pertemuan secara dinamis
-        function renderPedagogiInputs() {
-            const count = parseInt(document.getElementById('rpm_jml_pertemuan').value) || 1;
-            const safeCount = Math.min(Math.max(count, 1), 8);
-            const container = document.getElementById('pedagogi-container');
-            container.innerHTML = '';
-
-            for (let i = 1; i <= safeCount; i++) {
-                const div = document.createElement('div');
-                div.className = 'flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-slate-200';
-                div.innerHTML = `
-                    <span class="text-xs font-semibold text-slate-700 whitespace-nowrap">Pertemuan ${i}:</span>
-                    <select id="rpm_pedagogi_${i}" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:ring-1 focus:ring-indigo-500">
-                        ${pedagogiOptions.map((opt, idx) => `<option value="${opt}" ${idx === (i - 1) % pedagogiOptions.length ? 'selected' : ''}>${opt}</option>`).join('')}
-                    </select>
-                `;
-                container.appendChild(div);
-            }
-        }
-
-        // Hitung total soal pada UH PM
-        function calculateTotalSoal() {
-            let total = 0;
-            document.querySelectorAll('.uh-bentuk-cb').forEach(cb => {
-                const targetInput = document.getElementById(cb.dataset.target);
-                if (cb.checked) {
-                    if (parseInt(targetInput.value) === 0) targetInput.value = 1;
-                    total += parseInt(targetInput.value) || 0;
-                } else {
-                    targetInput.value = 0;
-                }
-            });
-            document.getElementById('total-soal-badge').textContent = `Total: ${total} Soal`;
-        }
-
-        // Toast Notification Helper (Pengganti alert)
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgColor = type === 'error' ? 'bg-red-600' : (type === 'info' ? 'bg-blue-600' : 'bg-emerald-600');
-            const iconName = type === 'error' ? 'alert-circle' : (type === 'info' ? 'info' : 'check-circle-2');
-
-            toast.className = `${bgColor} text-white px-4 py-3.5 rounded-xl shadow-lg flex items-start gap-3 text-sm font-medium pointer-events-auto transform transition-all duration-300 translate-y-0 opacity-100`;
-            toast.innerHTML = `
-                <i data-lucide="${iconName}" class="w-5 h-5 shrink-0 mt-0.5"></i>
-                <div class="flex-1 leading-snug">${message}</div>
-            `;
-            container.appendChild(toast);
-            lucide.createIcons();
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 4000);
-        }
-
-        // Toggle Loading Modal
-        function setLoading(isLoading, title = '', subtitle = '') {
-            const modal = document.getElementById('loading-modal');
-            if (isLoading) {
-                if (title) document.getElementById('loading-title').textContent = title;
-                if (subtitle) document.getElementById('loading-subtitle').textContent = subtitle;
-                modal.classList.remove('hidden');
+            if (key) {
+                btn.className = 'flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 ml-1';
+                text.textContent = 'API Aktif';
             } else {
-                modal.classList.add('hidden');
+                btn.className = 'flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap bg-amber-500/20 text-amber-300 border border-amber-400/40 hover:bg-amber-500/30 ml-1';
+                text.textContent = 'Atur API Key';
             }
         }
 
-        // Isi Contoh Data Otomatis untuk Memudahkan Pengujian
-        function fillSampleData() {
-            if (currentTab === 'tp-atp') {
-                document.getElementById('tp_sekolah').value = 'SMP Negeri 1 Cendekia Nusantara';
-                document.getElementById('tp_guru').value = 'Budi Santoso, S.Pd., M.Pd.';
-                document.getElementById('tp_nip_guru').value = '19850412 201001 1 014';
-                document.getElementById('tp_kepsek').value = 'Dr. Hj. Siti Aminah, M.Pd.';
-                document.getElementById('tp_nip_kepsek').value = '19720817 199802 2 003';
-                document.getElementById('tp_jenjang').value = 'SMP';
-                updateKelasOptions('tp_jenjang', 'tp_kelas');
-                document.getElementById('tp_kelas').value = 'Kelas 7 (Fase D)';
-                document.getElementById('tp_mapel').value = 'Ilmu Pengetahuan Alam (IPA)';
-                document.getElementById('tp_cp').value = 'Peserta didik mampu melakukan analisis untuk menemukan keterkaitan sistem organ dengan fungsinya serta kelainan atau gangguan yang muncul pada sistem organ tertentu (sistem pencernaan, sistem peredaran darah, sistem pernapasan dan sistem reproduksi).';
-                showToast('Contoh data TP & ATP berhasil diisikan!', 'info');
-            } else if (currentTab === 'rpm') {
-                document.getElementById('rpm_sekolah').value = 'SMA Negeri 3 Harapan Bangsa';
-                document.getElementById('rpm_guru').value = 'Rina Kartika, S.Pd., Gr.';
-                document.getElementById('rpm_nip_guru').value = '19900615 201503 2 008';
-                document.getElementById('rpm_kepsek').value = 'Drs. Ahmad Fauzi, M.M.';
-                document.getElementById('rpm_nip_kepsek').value = '19691105 199512 1 002';
-                document.getElementById('rpm_jenjang').value = 'SMA';
-                updateKelasOptions('rpm_jenjang', 'rpm_kelas');
-                document.getElementById('rpm_kelas').value = 'Kelas 10 (Fase E)';
-                document.getElementById('rpm_semester').value = '1 (Ganjil)';
-                document.getElementById('rpm_mapel').value = 'Biologi';
-                document.getElementById('rpm_cp').value = 'Pada akhir fase E, peserta didik memiliki kemampuan menciptakan solusi atas permasalahan-permasalahan berdasarkan isu lokal, nasional atau global terkait pemahaman keanekaragaman makhluk hidup dan peranannya serta ekosistem.';
-                document.getElementById('rpm_tp').value = 'Menganalisis interaksi antar komponen ekosistem dan merancang solusi pelestarian keseimbangan ekosistem lokal secara kolaboratif.';
-                document.getElementById('rpm_materi').value = 'Komponen Ekosistem, Aliran Energi, dan Ketidakseimbangan Lingkungan';
-                document.getElementById('rpm_jml_pertemuan').value = 2;
-                renderPedagogiInputs();
-                document.getElementById('rpm_durasi').value = '2 × 45 menit';
-                showToast('Contoh data RPM Pembelajaran Mendalam berhasil diisikan!', 'info');
-            } else if (currentTab === 'uh-pm') {
-                document.getElementById('uh_sekolah').value = 'SD Negeri 05 Pelita Jaya';
-                document.getElementById('uh_guru').value = 'Dewi Lestari, S.Pd.SD.';
-                document.getElementById('uh_nip_guru').value = '19880921 201402 2 005';
-                document.getElementById('uh_kepsek').value = 'H. Hendra Gunawan, S.Pd., M.Pd.';
-                document.getElementById('uh_nip_kepsek').value = '19700314 199303 1 004';
-                document.getElementById('uh_jenjang').value = 'SD';
-                updateKelasOptions('uh_jenjang', 'uh_kelas');
-                document.getElementById('uh_kelas').value = 'Kelas 5 (Fase C)';
-                document.getElementById('uh_tahun').value = '2025/2026';
-                document.getElementById('uh_mapel').value = 'Ilmu Pengetahuan Alam dan Sosial (IPAS)';
-                document.getElementById('uh_tp').value = 'Peserta didik dapat menganalisis hubungan antar makhluk hidup pada suatu ekosistem dalam bentuk jaring-jaring makanan serta memprediksi dampak perubahan populasi.';
-                document.getElementById('uh_materi').value = 'Rantai Makanan dan Jaring-Jaring Makanan pada Ekosistem Sawah';
-                showToast('Contoh data Ulangan Harian berhasil diisikan!', 'info');
-            }
+        function openApiKeyModal() {
+            document.getElementById('input-gemini-apikey').value = getSavedApiKey();
+            document.getElementById('apikey-modal').classList.remove('hidden');
         }
 
+        function closeApiKeyModal() {
+            document.getElementById('apikey-modal').classList.add('hidden');
+        }
+
+        function toggleApiKeyVisibility() {
+            const inp = document.getElementById('input-gemini-apikey');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('input-gemini-apikey').value.trim();
+            if (!val) {
+                showToast('Masukkan kode API Key terlebih dahulu!', 'error');
+                return;
+            }
+            localStorage.setItem('apem_gemini_api_key', val);
+            updateApiKeyStatusBadge();
+            closeApiKeyModal();
+            showToast('Gemini API Key berhasil disimpan! Silakan lanjutkan generate dokumen.', 'success');
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem('apem_gemini_api_key');
+            document.getElementById('input-gemini-apikey').value = '';
+            updateApiKeyStatusBadge();
+            showToast('API Key telah dihapus dari browser.', 'info');
+        }
+// ... existing code ... -->
         // =====================================================================
         // FUNGSI PANGGILAN GEMINI API DENGAN EXPONENTIAL BACKOFF & FAST CONFIG
         // =====================================================================
         async function callGeminiAPI(promptText, systemInstructionText) {
-            const apiKey = ""; // Otomatis diisi oleh environment saat runtime
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const apiKey = getSavedApiKey(); // Gunakan API Key tersimpan (jika di GitHub Pages) atau kosong jika di pratinjau bawaan
+            const models = ['gemini-3-flash-preview', 'gemini-2.5-flash'];
+            let lastError = null;
 
-            const payload = {
-                contents: [{ parts: [{ text: promptText }] }],
-                systemInstruction: {
-                    parts: [{ text: systemInstructionText }]
-                },
-                generationConfig: {
-                    temperature: 0.65,
-                    thinkingConfig: {
-                        thinkingBudget: 0 // Mempercepat respons secara drastis tanpa jeda berpikir panjang
+            for (const modelName of models) {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: promptText }] }],
+                    systemInstruction: {
+                        parts: [{ text: systemInstructionText }]
+                    },
+                    generationConfig: {
+                        temperature: 0.65,
+                        thinkingConfig: {
+                            thinkingBudget: 0
+                        }
+                    }
+                };
+
+                const delays = [800, 1500, 3000];
+                for (let attempt = 0; attempt <= delays.length; attempt++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            const errBody = await response.json().catch(() => ({}));
+                            const errMsg = errBody?.error?.message || `HTTP Error ${response.status}`;
+                            const err = new Error(errMsg);
+                            err.status = response.status;
+                            throw err;
+                        }
+
+                        const result = await response.json();
+                        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (text) {
+                            return text.replace(/^```html\s*/i, '').replace(/```\s*$/i, '').trim();
+                        } else {
+                            throw new Error('Respons AI kosong');
+                        }
+                    } catch (error) {
+                        lastError = error;
+                        // Jika API Key belum diisi atau tidak valid (400/403), langsung hentikan retry dan arahkan pengguna
+                        if (error.status === 400 || error.status === 403) {
+                            throw error;
+                        }
+                        if (attempt < delays.length) {
+                            await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+                        }
                     }
                 }
-            };
+            }
+            throw lastError || new Error('Gagal terhubung ke server AI');
+        }
 
-            const delays = [800, 1500, 3000, 6000];
-            for (let attempt = 0; attempt <= delays.length; attempt++) {
-                try {
-                    const response = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-
-                    if (!response.ok) {
-                        throw new Error(`HTTP Error: ${response.status}`);
-                    }
-
-                    const result = await response.json();
-                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (text) {
-                        // Bersihkan markdown code fence jika AI mengembalikan ```html ... ```
-                        return text.replace(/^```html\s*/i, '').replace(/```\s*$/i, '').trim();
-                    } else {
-                        throw new Error('Respons AI kosong');
-                    }
-                } catch (error) {
-                    if (attempt === delays.length) {
-                        throw error;
-                    }
-                    await new Promise(resolve => setTimeout(resolve, delays[attempt]));
-                }
+        function handleApiError(err) {
+            const msg = (err?.message || '').toLowerCase();
+            if (err?.status === 400 || err?.status === 403 || msg.includes('api key') || msg.includes('unregistered') || msg.includes('permission')) {
+                showToast('API Key belum diatur atau tidak valid untuk GitHub Pages. Silakan masukkan Gemini API Key Anda.', 'error');
+                openApiKeyModal();
+            } else {
+                showToast(`Gagal terhubung ke AI (${err?.message || 'Periksa koneksi internet Anda'}). Silakan coba kembali.`, 'error');
             }
         }
 
@@ -922,7 +865,7 @@
         // FUNGSI GENERATE GAMBAR ILUSTRASI SOAL (GEMINI 3.1 FLASH LITE IMAGE)
         // =====================================================================
         async function generateStimulusImage(promptText) {
-            const apiKey = "";
+            const apiKey = getSavedApiKey();
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${apiKey}`;
             const payload = {
                 contents: [{ parts: [{ text: promptText }] }],
@@ -930,396 +873,38 @@
                     responseModalities: ['TEXT', 'IMAGE']
                 }
             };
-
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
-                if (base64Data) {
-                    return `data:image/png;base64,${base64Data}`;
-                }
-            } catch (e) {
-                return null;
-            }
-            return null;
-        }
-
-        // Template Blok Tanda Tangan Resmi (Kepala Sekolah Kiri Bawah, Guru Kanan Bawah)
-        function buildSignatureBlock(sekolah, kepsek, nipKepsek, guru, nipGuru) {
-            const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-            return `
-                <br>
-                <table class="no-border-table" style="width: 100%; border: none; margin-top: 28px; page-break-inside: avoid;">
-                    <tr>
-                        <td style="width: 50%; border: none; text-align: left; vertical-align: top; padding: 8px;">
-                            <p style="margin: 0; text-align: left;">Mengetahui,</p>
-                            <p style="margin: 0 0 65px 0; text-align: left;">Kepala ${sekolah}</p>
-                            <p style="margin: 0; font-weight: bold; text-decoration: underline; text-align: left;">${kepsek}</p>
-                            <p style="margin: 2px 0 0 0; text-align: left;">NIP. ${nipKepsek}</p>
-                        </td>
-                        <td style="width: 50%; border: none; text-align: left; vertical-align: top; padding: 8px; padding-left: 15%;">
-                            <p style="margin: 0; text-align: left;">...................., ${today}</p>
-                            <p style="margin: 0 0 65px 0; text-align: left;">Guru Mata Pelajaran</p>
-                            <p style="margin: 0; font-weight: bold; text-decoration: underline; text-align: left;">${guru}</p>
-                            <p style="margin: 2px 0 0 0; text-align: left;">NIP. ${nipGuru}</p>
-                        </td>
-                    </tr>
-                </table>
-            `;
-        }
-
-        // =====================================================================
-        // 1. HANDLER GENERATOR TP DAN ATP
-        // =====================================================================
-        async function handleGenerateTPATP(e) {
-            e.preventDefault();
-            const sekolah = document.getElementById('tp_sekolah').value.trim();
-            const guru = document.getElementById('tp_guru').value.trim();
-            const nipGuru = document.getElementById('tp_nip_guru').value.trim();
-            const kepsek = document.getElementById('tp_kepsek').value.trim();
-            const nipKepsek = document.getElementById('tp_nip_kepsek').value.trim();
-            const jenjang = document.getElementById('tp_jenjang').value;
-            const kelas = document.getElementById('tp_kelas').value;
-            const mapel = document.getElementById('tp_mapel').value.trim();
-            const cp = document.getElementById('tp_cp').value.trim();
-
-            if (!sekolah || !guru || !nipGuru || !kepsek || !nipKepsek || !jenjang || !kelas || !mapel || !cp) {
-                showToast('Harap lengkapi semua kolom wajib bertanda bintang (*).', 'error');
-                return;
-            }
-
-            setLoading(true, 'Menyusun Tujuan & Alur Tujuan Pembelajaran...', 'Memproses cepat CP No. 46 Tahun 2025 dengan kerangka Pembelajaran Mendalam & Taksonomi SOLO.');
-
-            const systemPrompt = `Anda pakar kurikulum Indonesia (CP No. 46 Tahun 2025, Deep Learning, Taksonomi SOLO). Hasilkan HTML murni (tanpa tag html/head/body/markdown, tanpa spasi/baris kosong berlebih) menggunakan EYD baku dan tabel spreadsheet bergaris (border="1" style="border-collapse:collapse; width:100%;"). Tanpa blok tanda tangan.`;
-
-            const userPrompt = `Susun **TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)** berdasarkan CP No. 46 Tahun 2025:
-- Satuan Pendidikan: ${sekolah} | Jenjang/Kelas: ${jenjang} / ${kelas} | Mapel: ${mapel}
-- CP: "${cp}"
-
-Format HTML padat & lengkap:
-1. Judul (h2 rata tengah): TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)
-2. Tabel Identitas (class="no-border-table"): Satuan Pendidikan, Mapel, Jenjang/Kelas, Tahun Pelajaran 2025/2026, dan CP.
-3. Subjudul (h3): A. RUMUSAN TUJUAN PEMBELAJARAN (TP)
-   Tabel kolom: No | Elemen/Kompetensi CP | Lingkup Materi | Kode TP | Rumusan Tujuan Pembelajaran (Kompetensi + Konten + Variasi Deep Learning) | Level Taksonomi SOLO (Unistructural/Multistructural/Relational/Extended Abstract).
-4. Subjudul (h3): B. ALUR TUJUAN PEMBELAJARAN (ATP)
-   Tabel kolom: Urutan Alur | Kode TP | Alur Tujuan Pembelajaran (ATP) | Alokasi Waktu (JP) | Dimensi Profil Lulusan | Asesmen & Indikator Ketercapaian.`;
-
+// ... existing code ... -->
             try {
                 const aiHtml = await callGeminiAPI(userPrompt, systemPrompt);
                 const signatureHtml = buildSignatureBlock(sekolah, kepsek, nipKepsek, guru, nipGuru);
                 document.getElementById('output-tp-atp').innerHTML = aiHtml + signatureHtml;
                 showToast('Dokumen TP dan ATP berhasil dibuat!', 'success');
             } catch (err) {
-                showToast('Gagal terhubung ke layanan AI. Silakan coba kembali.', 'error');
+                handleApiError(err);
             } finally {
                 setLoading(false);
             }
         }
-
-        // =====================================================================
-        // 2. HANDLER GENERATOR RPM (PERENCANAAN PEMBELAJARAN MENDALAM)
-        // =====================================================================
-        async function handleGenerateRPM(e) {
-            e.preventDefault();
-            const sekolah = document.getElementById('rpm_sekolah').value.trim();
-            const guru = document.getElementById('rpm_guru').value.trim();
-            const nipGuru = document.getElementById('rpm_nip_guru').value.trim();
-            const kepsek = document.getElementById('rpm_kepsek').value.trim();
-            const nipKepsek = document.getElementById('rpm_nip_kepsek').value.trim();
-            const jenjang = document.getElementById('rpm_jenjang').value;
-            const kelas = document.getElementById('rpm_kelas').value;
-            const semester = document.getElementById('rpm_semester').value;
-            const mapel = document.getElementById('rpm_mapel').value.trim();
-            const cp = document.getElementById('rpm_cp').value.trim();
-            const tp = document.getElementById('rpm_tp').value.trim();
-            const materi = document.getElementById('rpm_materi').value.trim();
-            const jmlPertemuan = parseInt(document.getElementById('rpm_jml_pertemuan').value) || 1;
-            const durasi = document.getElementById('rpm_durasi').value.trim();
-
-            // Ambil Praktik Pedagogis tiap pertemuan
-            const pedagogiList = [];
-            for (let i = 1; i <= jmlPertemuan; i++) {
-                const val = document.getElementById(`rpm_pedagogi_${i}`)?.value || 'Inkuiri-Discovery Learning';
-                pedagogiList.push(`Pertemuan ${i}: ${val}`);
-            }
-
-            // Ambil Dimensi Lulusan
-            const dimensiChecked = Array.from(document.querySelectorAll('input[name="dimensi_lulusan"]:checked')).map(cb => cb.value);
-            if (dimensiChecked.length === 0) {
-                showToast('Pilih minimal 1 Dimensi Lulusan!', 'error');
-                return;
-            }
-
-            setLoading(true, 'Menyusun RPM Pembelajaran Mendalam...', 'Mode Cepat Aktif: Menyusun Identitas, Desain, Sintaks Pembelajaran SOLO, Asesmen & LKPD.');
-
-            const systemPrompt = `Anda pakar kurikulum Pembelajaran Mendalam (Deep Learning) berbasis Taksonomi SOLO Indonesia. Hasilkan HTML murni ringkas-padat (tanpa tag html/head/body/markdown/spasi berlebih) berupa TABEL SPREADSHEET (border="1" style="border-collapse:collapse; width:100%;") berbahasa Indonesia EYD baku dan rata kanan-kiri (text-align: justify). Tanpa blok tanda tangan.`;
-
-            const userPrompt = `Susun **PERENCANAAN PEMBELAJARAN MENDALAM (RPM)** berbasis Taksonomi SOLO:
-- Sekolah: ${sekolah} | Jenjang/Kelas/Sem: ${jenjang} / ${kelas} / ${semester} | Mapel: ${mapel}
-- CP: ${cp}
-- TP: ${tp}
-- Materi: ${materi} | Pertemuan: ${jmlPertemuan}x (${durasi})
-- Praktik Pedagogis: ${pedagogiList.join('; ')}
-- Dimensi Lulusan: ${dimensiChecked.join(', ')}
-
-Wajib 5 Bagian Utama + Lampiran dalam tabel rapi:
-**JUDUL (h2): PERENCANAAN PEMBELAJARAN MENDALAM (RPM)**
-**1. IDENTITAS** (Tabel 2 kolom): Nama Satuan Pendidikan, Mata Pelajaran, Kelas/Fase, Semester, Durasi Pertemuan.
-**2. IDENTIFIKASI** (Tabel 2 kolom): Siswa (analisis kesiapan & level awal SOLO), Materi Pelajaran, Capaian Dimensi Lulusan.
-**3. DESAIN PEMBELAJARAN** (Tabel 2 kolom): Capaian Pembelajaran, Lintas Disiplin Ilmu, Tujuan Pembelajaran, Topik Pembelajaran, Praktik Pedagogis per Pertemuan, Kemitraan Pembelajaran, Lingkungan Pembelajaran, Pemanfaatan Digital (sebutkan tools online spesifik).
-**4. PENGALAMAN BELAJAR** (Tabel untuk tiap pertemuan 1 s.d. ${jmlPertemuan}, kolom: Tahap & Prinsip [Berkesadaran/Bermakna/Menggembirakan] & Level SOLO | Langkah Kegiatan Guru & Siswa | Waktu):
-- Awal — MEMAHAMI (apersepsi, pemantik, asesmen awal)
-- Inti — MENGAPLIKASI (jabarkan SINTAKS model praktik pedagogis yang dipilih secara operasional)
-- Penutup — REFLEKSI (refleksi metakognitif, umpan balik, tindak lanjut)
-**5. ASESMEN PEMBELAJARAN**
-- Asesmen Awal + Tabel Rubrik SOLO (Prestructural, Unistructural, Multistructural, Relational)
-- Asesmen Proses + Tabel Rubrik Observasi/Diskusi
-- Asesmen Akhir + Tabel Kisi-Kisi, Soal/Tugas, dan Rubrik Penskoran
-**6. LAMPIRAN**
-- Ringkasan Materi Esensial
-- Lembar Kerja Murid (LKM/LKPD) terstruktur.`;
-
+// ... existing code ... -->
             try {
                 const aiHtml = await callGeminiAPI(userPrompt, systemPrompt);
                 const signatureHtml = buildSignatureBlock(sekolah, kepsek, nipKepsek, guru, nipGuru);
                 document.getElementById('output-rpm').innerHTML = aiHtml + signatureHtml;
                 showToast('Dokumen RPM Pembelajaran Mendalam berhasil disusun!', 'success');
             } catch (err) {
-                showToast('Terjadi kesalahan saat menyusun RPM. Silakan coba lagi.', 'error');
+                handleApiError(err);
             } finally {
                 setLoading(false);
             }
         }
-
-        // =====================================================================
-        // 3. HANDLER GENERATOR UH PM (ULANGAN HARIAN PEMBELAJARAN MENDALAM)
-        // =====================================================================
-        async function handleGenerateUHPM(e) {
-            e.preventDefault();
-            const sekolah = document.getElementById('uh_sekolah').value.trim();
-            const guru = document.getElementById('uh_guru').value.trim();
-            const nipGuru = document.getElementById('uh_nip_guru').value.trim();
-            const kepsek = document.getElementById('uh_kepsek').value.trim();
-            const nipKepsek = document.getElementById('uh_nip_kepsek').value.trim();
-            const jenjang = document.getElementById('uh_jenjang').value;
-            const kelas = document.getElementById('uh_kelas').value;
-            const tahun = document.getElementById('uh_tahun').value.trim();
-            const mapel = document.getElementById('uh_mapel').value.trim();
-            const tp = document.getElementById('uh_tp').value.trim();
-            const materi = document.getElementById('uh_materi').value.trim();
-            const useIlustrasi = document.getElementById('uh_ilustrasi').checked;
-
-            const kognitifChecked = Array.from(document.querySelectorAll('input[name="uh_kognitif"]:checked')).map(cb => cb.value);
-            if (kognitifChecked.length === 0) {
-                showToast('Pilih minimal 1 Level Kognitif!', 'error');
-                return;
-            }
-
-            const jmlPG = parseInt(document.getElementById('jml_pg').value) || 0;
-            const jmlPGK = parseInt(document.getElementById('jml_pgk').value) || 0;
-            const jmlJodoh = parseInt(document.getElementById('jml_jodoh').value) || 0;
-            const jmlBS = parseInt(document.getElementById('jml_bs').value) || 0;
-            const jmlIsian = parseInt(document.getElementById('jml_isian').value) || 0;
-            const jmlUraian = parseInt(document.getElementById('jml_uraian').value) || 0;
-
-            const totalSoal = jmlPG + jmlPGK + jmlJodoh + jmlBS + jmlIsian + jmlUraian;
-            if (totalSoal <= 0) {
-                showToast('Jumlah soal total minimal harus 1 soal!', 'error');
-                return;
-            }
-
-            setLoading(true, 'Menyusun Paket Ulangan Harian (UH PM)...', 'Memproses kisi-kisi, naskah soal, ilustrasi visual, dan kunci jawaban secara paralel agar super cepat.');
-
-            const systemPrompt = `Anda pakar evaluasi pendidikan & penulis soal HOTS Indonesia. Hasilkan HTML murni padat-rapi (tanpa markdown/spasi berlebih) dengan tabel bergaris (border="1" style="border-collapse:collapse; width:100%;"). Tanpa blok tanda tangan.`;
-
-            const userPrompt = `Susun paket **ULANGAN HARIAN PEMBELAJARAN MENDALAM (UH PM)**:
-- Sekolah: ${sekolah} | Jenjang/Kelas: ${jenjang} / ${kelas} | Tahun: ${tahun} | Mapel: ${mapel}
-- TP: ${tp} | Materi: ${materi}
-- Level Kognitif: ${kognitifChecked.join(', ')}
-- Rincian Soal (Total ${totalSoal}):
-  1. Pilihan Ganda (${jenjang === 'SMA' ? 'A-E' : 'A-D'}): ${jmlPG} soal
-  2. Pilihan Ganda Kompleks (ceklis ☐): ${jmlPGK} soal
-  3. Menjodohkan (tabel 2 kolom acak): ${jmlJodoh} soal
-  4. Ceklist Benar-Salah (tabel pernyataan + kolom [ ] Benar | [ ] Salah): ${jmlBS} soal
-  5. Isian Singkat: ${jmlIsian} soal
-  6. Uraian/Esai: ${jmlUraian} soal
-- Stimulus: ${useIlustrasi ? 'Sertakan tabel data pengamatan/diagram SVG inline sederhana yang jelas & stimulus kontekstual menarik.' : 'Sertakan stimulus kasus nyata menarik.'}
-
-Susunan:
-1. **KOP NASKAH SOAL** (Tabel identitas soal + kolom Nama, No. Absen, Nilai).
-2. **BAGIAN I: KISI-KISI SOAL** (Tabel: No | TP | Materi | Indikator Soal | Level Kognitif/SOLO | Bentuk Soal | No. Soal).
-3. **BAGIAN II: NASKAH SOAL ULANGAN HARIAN** (Kelompokkan per bentuk soal yang jumlahnya > 0 beserta petunjuk pengerjaan).
-4. **BAGIAN III: KUNCI JAWABAN & PEDOMAN PENSKORAN** (Tabel: No | Bentuk | Kunci/Kriteria Jawaban | Skor Maksimal, serta rumus Nilai Akhir skala 100).`;
-
-            try {
-                // Jalankan pemanggilan teks soal dan pembuatan gambar ilustrasi secara PARALEL (Promise.all) agar menghemat waktu hingga 50%
-                const imgPrompt = `Clean educational textbook diagram or illustration without messy text about: ${materi} for ${jenjang} ${kelas} ${mapel}, flat vector educational style, white background, clear visual details`;
-                
-                const [aiHtmlRaw, imgDataUrl] = await Promise.all([
-                    callGeminiAPI(userPrompt, systemPrompt),
-                    useIlustrasi ? generateStimulusImage(imgPrompt) : Promise.resolve(null)
-                ]);
-
-                let aiHtml = aiHtmlRaw;
-
-                if (imgDataUrl) {
-                    const imgBlock = `
-                        <div style="border: 1px solid #94a3b8; background: #f8fafc; padding: 12px; margin: 14px 0; text-align: center; border-radius: 6px;">
-                            <p style="font-weight: bold; font-size: 10pt; margin-bottom: 8px; text-align: center;">Gambar Stimulus Ilustrasi Materi: ${materi}</p>
-                            <img src="${imgDataUrl}" alt="Ilustrasi Stimulus Soal" style="max-width: 340px; height: auto; margin: 0 auto; display: block; border: 1px solid #cbd5e1;" />
-                            <p style="font-size: 9pt; font-style: italic; color: #475569; margin-top: 6px; text-align: center;">Perhatikan ilustrasi visual di atas untuk membantu menjawab soal-soal analisis pada paket ulangan ini.</p>
-                        </div>
-                    `;
-                    if (aiHtml.includes('BAGIAN II')) {
-                        aiHtml = aiHtml.replace('BAGIAN II', imgBlock + '<h3>BAGIAN II');
-                    } else {
-                        aiHtml = imgBlock + aiHtml;
-                    }
-                }
-
+// ... existing code ... -->
                 const signatureHtml = buildSignatureBlock(sekolah, kepsek, nipKepsek, guru, nipGuru);
                 document.getElementById('output-uh-pm').innerHTML = aiHtml + signatureHtml;
                 showToast('Paket Ulangan Harian (UH PM) lengkap berhasil dibuat!', 'success');
             } catch (err) {
-                showToast('Gagal membuat soal ulangan harian. Silakan coba lagi.', 'error');
+                handleApiError(err);
             } finally {
                 setLoading(false);
             }
         }
-
-        // =====================================================================
-        // FITUR SALIN KE CLIPBOARD (RICH TEXT HTML) & BUKA GOOGLE DOKUMEN
-        // =====================================================================
-        function copyAndOpenGoogleDocs(elementId) {
-            const container = document.getElementById(elementId);
-            if (!container || container.innerText.includes('Belum Ada Dokumen')) {
-                showToast('Silakan generate dokumen terlebih dahulu sebelum menyalin!', 'error');
-                return;
-            }
-
-            try {
-                // Seleksi elemen DOM agar format tabel, border, bold, dan rata teks tersalin utuh sebagai Rich Text
-                const range = document.createRange();
-                range.selectNodeContents(container);
-                const selection = window.getSelection();
-                selection.removeAllRanges();
-                selection.addRange(range);
-
-                const successful = document.execCommand('copy');
-                selection.removeAllRanges();
-
-                if (successful) {
-                    showToast('Seluruh dokumen & tabel berhasil disalin! Membuka Google Dokumen... Tekan Ctrl+V (atau Cmd+V) di halaman Google Docs baru.', 'success');
-                    setTimeout(() => {
-                        window.open('https://docs.google.com/document/create', '_blank');
-                    }, 900);
-                } else {
-                    showToast('Gagal menyalin otomatis. Silakan blok hasil dokumen dan tekan Ctrl+C.', 'error');
-                }
-            } catch (err) {
-                showToast('Terjadi kendala saat menyalin dokumen.', 'error');
-            }
-        }
-
-        // =====================================================================
-        // FITUR UNDUH DALAM BENTUK MICROSOFT WORD (.DOC) DENGAN TABEL RAPI
-        // =====================================================================
-        function exportToWord(elementId, filenamePrefix) {
-            const container = document.getElementById(elementId);
-            if (!container || container.innerText.includes('Belum Ada Dokumen')) {
-                showToast('Silakan generate dokumen terlebih dahulu sebelum mengunduh Word!', 'error');
-                return;
-            }
-
-            const contentHtml = container.innerHTML;
-
-            // Bungkus dalam XML/HTML standar Microsoft Word agar tabel, margin, dan font terbaca sempurna
-            const wordHeader = `
-                <html xmlns:o='urn:schemas-microsoft-com:office:office'
-                      xmlns:w='urn:schemas-microsoft-com:office:word'
-                      xmlns='http://www.w3.org/TR/REC-html40'>
-                <head>
-                    <meta charset='utf-8'>
-                    <title>${filenamePrefix}</title>
-                    <style>
-                        @page {
-                            size: A4;
-                            margin: 2cm 2cm 2cm 2cm;
-                        }
-                        body {
-                            font-family: 'Times New Roman', Times, serif;
-                            font-size: 11pt;
-                            line-height: 1.4;
-                            color: #000000;
-                        }
-                        h2 {
-                            font-size: 14pt;
-                            font-weight: bold;
-                            text-align: center;
-                            text-transform: uppercase;
-                            margin-bottom: 8px;
-                        }
-                        h3 {
-                            font-size: 12pt;
-                            font-weight: bold;
-                            margin-top: 14px;
-                            margin-bottom: 6px;
-                        }
-                        p, li {
-                            text-align: justify;
-                            font-size: 11pt;
-                        }
-                        table {
-                            width: 100%;
-                            border-collapse: collapse;
-                            margin-top: 8px;
-                            margin-bottom: 14px;
-                        }
-                        th, td {
-                            border: 1px solid #000000;
-                            padding: 6px 8px;
-                            vertical-align: top;
-                            text-align: justify;
-                            font-size: 10.5pt;
-                        }
-                        th {
-                            background-color: #e2e8f0;
-                            font-weight: bold;
-                            text-align: center;
-                        }
-                        .no-border-table td, .no-border-table th {
-                            border: none !important;
-                            padding: 3px 5px;
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${contentHtml}
-                </body>
-                </html>
-            `;
-
-            const blob = new Blob(['\ufeff', wordHeader], {
-                type: 'application/msword'
-            });
-
-            const url = URL.createObjectURL(blob);
-            const downloadLink = document.createElement('a');
-            const timestamp = new Date().toISOString().slice(0, 10);
-            downloadLink.href = url;
-            downloadLink.download = `${filenamePrefix}_${timestamp}.doc`;
-
-            document.body.appendChild(downloadLink);
-            downloadLink.click();
-            document.body.removeChild(downloadLink);
-            URL.revokeObjectURL(url);
-
-            showToast('Dokumen Microsoft Word (.doc) berhasil diunduh!', 'success');
-        }
-    </script>
-</body>
-</html>
+// ... existing code ... -->
